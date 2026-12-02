@@ -178,9 +178,9 @@ Checks path-like code spans and `@path/to/file.md` imports in context files.
 <details>
 <summary>Details and configuration options</summary>
 
-- **What counts as a path:** a span with a known file extension (`src/index.ts`, `package.json`), a `./` or `../` prefix, a trailing slash (`docs/`), a dotfile (`.env.example`), a well-known file name (`Makefile`, `Dockerfile`, …) or a glob (`src/**/*.test.ts`).
+- **What counts as a path:** a span with a known file extension (`src/index.ts`, `package.json`), a `./` or `../` prefix, a trailing slash (`docs/`), a dotfile written with a slash (`./.env.example`, `config/.env.example`), a well-known file name (`Makefile`, `Dockerfile`, …) or a glob (`src/**/*.test.ts`).
 - **Slash paths without an extension** (`src/components`) are checked only when their first segment exists. Module names like `react-dom/client` or `origin/main` are therefore ignored.
-- **Never treated as paths:** commands, URLs, `node:` specifiers, scoped packages, absolute or `~` paths, placeholders (`<name>`, `{id}`, `path/to/…`, `foo.ts`), extension mentions (`.ts`, `.d.ts`, `.tscn`), API members (`Bun.sql`, `res.json`) and library names (`Node.js`, `postgres.js`).
+- **Never treated as paths:** commands, URLs, `node:` specifiers, scoped packages, absolute or `~` paths, placeholders (`<name>`, `{id}`, `path/to/…`, `foo.ts`), dot-prefixed names without a slash (`.prose`, `.d.ts`, `.env.example`), API members (`Bun.sql`, `res.json`) and library names (`Node.js`, `postgres.js`).
 - **Examples are skipped:** spans introduced by "e.g." / "such as" / "like", spans in a paragraph ending with `:` that is followed by a code block ("With the following `frontend.tsx`:"), and file names declared on code fences (` ```tsx#frontend.tsx `,` ```ts title="src/app.ts" `).
 - **Build outputs are accepted:** a missing `main.js` or `app.css` passes when its source (`main.ts`, `app.scss`) exists.
 - **Resolution:** a path is looked up from the file's directory, then from each parent directory up to the project root (the nearest `.git`). With `allowSuffixMatch`, it also passes if any project path ends with it, so `components/Button.tsx` matches `apps/web/src/components/Button.tsx`. `./x` paths and `@imports` resolve only relative to the file.

@@ -12,7 +12,9 @@ describe("classifyPathCandidate", () => {
     ["./scripts/build", "strong"],
     ["docs/", "strong"],
     ["package.json", "strong"],
-    [".env.example", "strong"],
+    ["./.env.example", "strong"],
+    ["config/.env.example", "strong"],
+    [".github/", "strong"],
     ["Makefile", "strong"],
     ["src/**/*.test.ts", "strong"],
     ["src/app.ts:12", "strong"],
@@ -32,6 +34,9 @@ describe("classifyPathCandidate", () => {
     "Node.js",
     ".ts",
     ".d.ts",
+    ".prose",
+    ".prose.breakout",
+    ".env.example",
     "*.md",
     "path/to/file.ts",
     "src/{id}.ts",
@@ -137,7 +142,7 @@ describe("agentfile/no-missing-path", () => {
       "src/main.ts": "",
       "styles/app.scss": "",
       "AGENTS.md": [
-        "`dist/index.js`, `.env`, `node_modules/.bin/tsc`, `.env.example`",
+        "`dist/index.js`, `./.env`, `node_modules/.bin/tsc`, `./.env.example`",
         "",
         "[`src/a.ts`](src/a.ts)",
         "",
@@ -150,7 +155,7 @@ describe("agentfile/no-missing-path", () => {
       ].join("\n"),
     });
     expect(messages(await runRule(root, RULE))).toEqual([
-      "Path `.env.example` does not exist",
+      "Path `./.env.example` does not exist",
       "Path `other.js` does not exist",
     ]);
   });

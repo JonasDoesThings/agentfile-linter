@@ -30,16 +30,6 @@ export const KNOWN_EXTENSIONS = new Set(
   ).split(" "),
 );
 
-/** Second-level "extensions" used to describe naming conventions (`.test.ts`, `.d.ts`). */
-const COMPOUND_INFIXES = new Set(
-  (
-    "d test spec module config stories story e2e min server client page layout route worker cy bench " +
-    "mock mocks fixture fixtures setup types gen generated native web ios android browser node api " +
-    "schema service controller entity dto guard pipe component directive resolver store slice hook " +
-    "util utils helper helpers int unit integration"
-  ).split(" "),
-);
-
 /** Well-known files without an extension. */
 const EXTENSIONLESS_FILES = new Set([
   "Makefile",
@@ -130,14 +120,8 @@ export function classifyPathCandidate(raw: string): PathCandidate | null {
   if (!hasSlash) {
     if (glob) return null; // `*.ts` describes a naming convention, not a location
     if (isDir) return make("strong");
-    if (lastIsDotfile) {
-      const parts = last.slice(1).split(".");
-      const first = parts[0]?.toLowerCase() ?? "";
-      if (!first || KNOWN_EXTENSIONS.has(first) || COMPOUND_INFIXES.has(first)) return null; // `.ts`, `.d.ts`
-      // Short lowercase parts read as extension mentions (`.tscn`, `.gd.uid`), not dotfiles (`.nvmrc`).
-      if (parts.every((part) => /^[a-z0-9]{1,4}$/.test(part))) return null;
-      return make("strong");
-    }
+    // Bare dot-prefixed names can be CSS selectors or extension mentions.
+    if (lastIsDotfile) return relativeToFile ? make("strong") : null;
     if (knownExt) {
       const stem = last.slice(0, last.lastIndexOf("."));
       const writtenExt = last.slice(last.lastIndexOf(".") + 1);
