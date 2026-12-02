@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { makeProject, messages, run, runRule } from "#test/helpers.ts";
+import { commit, makeProject, messages, run, runGit, runRule } from "#test/helpers.ts";
 
 import { classifyPathCandidate, findImports } from "./no-missing-path.ts";
 
@@ -172,6 +172,30 @@ describe("agentfile/no-missing-path", () => {
     expect((await runRule(root, RULE)).map((d) => `${d.file}: ${d.message}`)).toEqual([
       "AGENTS.md: No files match the glob `e2e/**/*.spec.ts`",
       "docs/[lang]/AGENTS.md: No files match the glob `../shared/*.md`",
+    ]);
+  });
+
+  test("matches arbitrary glob prefixes against local and remote-tracking branches", async () => {
+    const root = makeProject({
+      "docs/AGENTS.md": [
+        "Renovate branches (`renovate/*`) do not trigger the build pipeline.",
+        "Feature branches (`feature/*`) run the preview build.",
+        "Release branches (`release/*` and `origin/release/*`) do.",
+        "Check `renovate/`, `./renovate/*`, `hotfix/*`, and `origin/H*` as well.",
+        "",
+      ].join("\n"),
+    });
+    commit(root);
+    runGit(root, ["branch", "renovate/dependencies"]);
+    runGit(root, ["branch", "feature/add-search"]);
+    runGit(root, ["update-ref", "refs/remotes/origin/release/v1", "HEAD"]);
+    runGit(root, ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/release/v1"]);
+
+    expect(messages(await runRule(root, RULE))).toEqual([
+      "Directory `renovate/` does not exist",
+      "No files match the glob `./renovate/*`",
+      "No files match the glob `hotfix/*`",
+      "No files match the glob `origin/H*`",
     ]);
   });
 

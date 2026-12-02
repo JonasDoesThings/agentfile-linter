@@ -79,6 +79,30 @@ function trustRepository(cwd: string): string[] {
   return ["-c", `safe.directory=${root.replaceAll("\\", "/")}`];
 }
 
+/** Local and remote-tracking branch names. Remote branches are listed with and without the remote prefix. */
+export async function listBranchNames(cwd: string): Promise<string[]> {
+  const out = await git(cwd, [
+    "--git-dir=.git",
+    "for-each-ref",
+    "--format=%(refname) %(symref)",
+    "refs/heads/",
+    "refs/remotes/",
+  ]);
+  if (out === null) return [];
+
+  const names: string[] = [];
+  for (const line of out.split(/\r?\n/)) {
+    const [ref, target] = line.split(" ");
+    if (ref?.startsWith("refs/heads/")) names.push(ref.slice("refs/heads/".length));
+    // Skip symbolic refs such as origin/HEAD.
+    if (ref?.startsWith("refs/remotes/") && !target) {
+      const name = ref.slice("refs/remotes/".length);
+      names.push(name, name.slice(name.indexOf("/") + 1));
+    }
+  }
+  return names;
+}
+
 export interface LocalFileEntry {
   /** Relative to the repository root. */
   path: string;
