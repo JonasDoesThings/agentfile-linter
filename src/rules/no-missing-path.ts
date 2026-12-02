@@ -3,6 +3,7 @@ import { basename, dirname, join } from "node:path";
 import type { InlineCode, Nodes, Parents, Root } from "mdast";
 import { toString } from "mdast-util-to-string";
 
+import { listBranchNames } from "#src/git.ts";
 import { Glob } from "#src/glob.ts";
 import { locateInNode, visit } from "#src/markdown.ts";
 import type { Project } from "#src/project.ts";
@@ -321,7 +322,7 @@ export const noMissingPath: Rule<[NoMissingPathOptions]> = {
     let exampleFiles: Set<string> | undefined;
 
     return {
-      inlineCode(node) {
+      async inlineCode(node) {
         const candidate = classifyPathCandidate(node.value);
         if (!candidate || isIgnoredByOption(candidate.path) || isIgnoredByOption(node.value.trim())) return;
         const ancestors = sourceCode.getAncestors(node);
@@ -330,6 +331,17 @@ export const noMissingPath: Rule<[NoMissingPathOptions]> = {
         if (exampleFiles.has(candidate.path) || isExampleContext(node, ancestors)) return;
         const resolution = resolvePathCandidate(candidate, fileDir, project, options.allowSuffixMatch);
         if (resolution.ok) return;
+        if (
+          candidate.glob &&
+          !candidate.relativeToFile &&
+          !candidate.isDir &&
+          project.exists(join(project.root, ".git"))
+        ) {
+          const branches = await project.memo("git-branches", () => listBranchNames(project.root));
+          // Git branch wildcards can span slashes. NUL is unavailable in refs and hides slashes from the path matcher.
+          const glob = new Glob(candidate.path.replaceAll("/", "\0"));
+          if (branches.some((name) => glob.match(name.replaceAll("/", "\0")))) return;
+        }
         const { start, end } = locateInNode(sourceCode, node, node.value);
         report({
           message: candidate.glob
