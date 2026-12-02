@@ -338,8 +338,9 @@ export const noMissingPath: Rule<[NoMissingPathOptions]> = {
           project.exists(join(project.root, ".git"))
         ) {
           const branches = await project.memo("git-branches", () => listBranchNames(project.root));
-          const glob = new Glob(candidate.path);
-          if (branches.some((name) => glob.match(name))) return;
+          // Git branch wildcards can span slashes. NUL is unavailable in refs and hides slashes from the path matcher.
+          const glob = new Glob(candidate.path.replaceAll("/", "\0"));
+          if (branches.some((name) => glob.match(name.replaceAll("/", "\0")))) return;
         }
         const { start, end } = locateInNode(sourceCode, node, node.value);
         report({

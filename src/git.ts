@@ -90,6 +90,24 @@ export async function listBranchNames(cwd: string): Promise<string[]> {
   ]);
   if (out === null) return [];
 
+  const remoteConfig = out.includes("refs/remotes/")
+    ? await git(cwd, [
+        "--git-dir=.git",
+        "config",
+        "--local",
+        "--name-only",
+        "--get-regexp",
+        "^remote\\..*\\.(fetch|url)$",
+      ])
+    : null;
+  // Remote names can contain slashes. Check the longest configured prefix first.
+  const remotePrefixes = (remoteConfig ?? "")
+    .trimEnd()
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((key) => `${key.slice("remote.".length, key.lastIndexOf("."))}/`)
+    .toSorted((a, b) => b.length - a.length);
+
   const names: string[] = [];
   for (const line of out.split(/\r?\n/)) {
     const [ref, target] = line.split(" ");
@@ -97,7 +115,8 @@ export async function listBranchNames(cwd: string): Promise<string[]> {
     // Skip symbolic refs such as origin/HEAD.
     if (ref?.startsWith("refs/remotes/") && !target) {
       const name = ref.slice("refs/remotes/".length);
-      names.push(name, name.slice(name.indexOf("/") + 1));
+      const prefix = remotePrefixes.find((remote) => name.startsWith(remote));
+      names.push(name, name.slice(prefix?.length ?? name.indexOf("/") + 1));
     }
   }
   return names;

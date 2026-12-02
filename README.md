@@ -184,7 +184,7 @@ Checks path-like code spans and `@path/to/file.md` imports in context files.
 - **Examples are skipped:** spans introduced by "e.g." / "such as" / "like", spans in a paragraph ending with `:` that is followed by a code block ("With the following `frontend.tsx`:"), and file names declared on code fences (` ```tsx#frontend.tsx `,` ```ts title="src/app.ts" `).
 - **Build outputs are accepted:** a missing `main.js` or `app.css` passes when its source (`main.ts`, `app.scss`) exists.
 - **Resolution:** a path is looked up from the file's directory, then from each parent directory up to the project root (the nearest `.git`). With `allowSuffixMatch`, it also passes if any project path ends with it, so `components/Button.tsx` matches `apps/web/src/components/Button.tsx`. `./x` paths and `@imports` resolve only relative to the file.
-- When a glob matches no files, the rule checks it against local and remote-tracking Git branches. For example, `feature/*` matches `feature/add-search`. This fallback applies to globs written without a relative prefix or trailing slash.
+- When a glob matches no files, the rule checks it against local and remote-tracking Git branches. Wildcards can span slashes in branch names, so `feature/*` matches `feature/ui/add-search`. This fallback applies to globs written without a relative prefix or trailing slash.
 - **Not reported:** git-ignored paths (build output, `.env`) and paths under `node_modules`. These legitimately don't exist in a fresh checkout.
 - Code spans inside links are left to `no-broken-reference`. Fenced code blocks are not checked.
 
