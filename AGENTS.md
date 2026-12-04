@@ -10,7 +10,7 @@ A Bun + TypeScript CLI that lints AI agent context files (AGENTS.md, CLAUDE.md, 
 - `bun run fmt` formats everything with oxfmt (config: `.oxfmtrc.jsonc`, 120 columns, sorted imports). `bun run fmt:check` only checks.
 - `bun run check` runs formatting check, lint, typecheck, tests and self-lint. Run it before finishing a change.
 - `bun run build` builds `dist/agentfile-linter`. `bun run build:all` cross-compiles for every target.
-- `bun run build:npm` builds the Node.js CLI at `dist/cli.js` and the type declarations for plugin authors in `dist/types/` (from `src/plugin-types.ts`, with `tsconfig.types.json`). npm runs it before packing.
+- `bun run build:npm` rebuilds the Node.js CLI at `dist/cli.js` and the type declarations for plugin authors in `dist/types/` (from `src/plugin-types.ts`, with `tsconfig.types.json`), then checks the CLI version with Node.js. `bun publish` runs this build via `prepack`, enabled by the repository's `.npmrc`.
 - `bun run schema` regenerates `configuration_schema.json`. A test fails if the file is stale.
 - `bun run lint:self` lints this repository with itself.
 

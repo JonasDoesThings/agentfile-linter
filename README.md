@@ -457,3 +457,15 @@ bun run build:all  # dist/agentfile-linter-<os>-<arch> for every supported targe
 ```
 
 Imports outside the current directory use the `package.json` subpath imports `#src/*` and `#test/*`, e.g. `import { lint } from "#src/linter.ts"`.
+
+### Publishing to npm
+
+Run `bun publish` from the repository root after setting the version in `package.json` and installing dependencies. The repository's `.npmrc` enables lifecycle scripts so `prepack` can cleanly rebuild the npm outputs and verify the CLI version before packing.
+
+To make a release candidate available under both `latest` and `rc`, publish with `latest` and add `rc` to the same version.
+
+```sh
+bun publish --tag latest --dry-run
+bun publish --tag latest
+npm dist-tag add "agentfile-linter@$(node -p 'require("./package.json").version')" rc
+```
