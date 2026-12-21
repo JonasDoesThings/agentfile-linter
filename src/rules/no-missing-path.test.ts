@@ -175,6 +175,29 @@ describe("agentfile/no-missing-path", () => {
     ]);
   });
 
+  test("reports bracket-only misses as paths while still matching bracket globs", async () => {
+    const root = makeProject({
+      "app/items/[id]/components/Item.tsx": "",
+      "src/a.ts": "",
+      "AGENTS.md": [
+        "`app/items/[id]/components/`",
+        "`items/[id]/components/`",
+        "`items/[id]/page.tsx`",
+        "`src/[ab].ts`",
+        "`items/[id]/*.tsx`",
+        "`items/[id]/page?.tsx`",
+        "`items/[id]/{page,layout}.tsx`",
+      ].join("\n"),
+    });
+    expect((await runRule(root, RULE)).map((d) => d.message)).toEqual([
+      "Directory `items/[id]/components/` does not exist",
+      "Path `items/[id]/page.tsx` does not exist",
+      "No files match the glob `items/[id]/*.tsx`",
+      "No files match the glob `items/[id]/page?.tsx`",
+      "No files match the glob `items/[id]/{page,layout}.tsx`",
+    ]);
+  });
+
   test("matches arbitrary glob prefixes against local and remote-tracking branches", async () => {
     const root = makeProject({
       "docs/AGENTS.md": [
