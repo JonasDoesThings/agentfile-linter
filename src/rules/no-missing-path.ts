@@ -79,6 +79,8 @@ export interface PathCandidate {
 }
 
 const ALLOWED_CHARS = /^[A-Za-z0-9._\-/@*?[\]{},+]+$/;
+// Brackets alone can be literal route segments like [id], so avoid calling them globs in diagnostics.
+const EXPLICIT_GLOB = /[*?]|\{[^}]*,[^}]*\}/;
 const PLACEHOLDER_SEGMENT = /^(?:(?:your|my)[-_].*|x{3,}|(?:foo|bar|baz|qux|example|sample)(?:\.[A-Za-z0-9]+)?)$/i;
 
 /**
@@ -104,7 +106,7 @@ export function classifyPathCandidate(raw: string): PathCandidate | null {
   if (segments.some((seg) => seg === "")) return null;
   if (segments.some((seg) => PLACEHOLDER_SEGMENT.test(seg))) return null;
 
-  const glob = /[*?]|\[[^\]]*\]|\{[^}]*,[^}]*\}/.test(p);
+  const glob = EXPLICIT_GLOB.test(p) || /\[[^\]]*\]/.test(p);
   const last = segments.at(-1) as string;
   const hasSlash = segments.length > 1;
   const lastIsDotfile = last.startsWith(".") && last !== "..";
@@ -344,7 +346,7 @@ export const noMissingPath: Rule<[NoMissingPathOptions]> = {
         }
         const { start, end } = locateInNode(sourceCode, node, node.value);
         report({
-          message: candidate.glob
+          message: EXPLICIT_GLOB.test(candidate.path)
             ? `No files match the glob \`${node.value.trim()}\``
             : `${candidate.isDir ? "Directory" : "Path"} \`${node.value.trim()}\` does not exist`,
           help: resolution.suggestions.length
