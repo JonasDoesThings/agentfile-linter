@@ -71,6 +71,14 @@ describe("agentfile/no-wrong-package-manager", () => {
     ]);
   });
 
+  test("reads past npm options that take a value", async () => {
+    const diagnostics = await check(pnpmField, block("npm --cache .npm ci", "npm install --cache .npm"));
+    expect(diagnostics.map((d) => d.help)).toEqual([
+      "Use `pnpm install --frozen-lockfile` instead.",
+      "Use `pnpm install` instead.",
+    ]);
+  });
+
   test("stays quiet when the project's manager is unclear", async () => {
     const commands = block("npm install", "pnpm install", "yarn install", "bun install");
     const projects: Record<string, FileSpec>[] = [
@@ -83,6 +91,7 @@ describe("agentfile/no-wrong-package-manager", () => {
       { "package.json": { packageManager: "vlt@1.0.0" } },
       // Not part of the repository.
       { ".gitignore": "yarn.lock\n", "yarn.lock": "" },
+      { ".gitignore": "package-lock.json\n", "package-lock.json": "", "pnpm-lock.yaml": "" },
     ];
     const results = await Promise.all(projects.map((files) => reported(files, commands)));
     expect(results).toEqual(projects.map(() => []));
@@ -196,7 +205,10 @@ describe("agentfile/no-wrong-package-manager", () => {
     "~~`npm install`~~",
     "❌ `npm install`",
     "`npm install` → pnpm",
+    "Skip `npm install`.",
+    "Use pnpm in place of `npm install`.",
     "Never run these:\n\n- `npm install`",
+    "- Never run these commands:\n\n  `npm install`",
     "- Avoid:\n  - `npm install`",
     "## Don't\n\n- `npm install`",
     "| Instead of | Use |\n| --- | --- |\n| `npm install` | pnpm |",

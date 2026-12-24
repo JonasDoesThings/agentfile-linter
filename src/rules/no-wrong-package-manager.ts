@@ -65,7 +65,18 @@ const JAVASCRIPT: Ecosystem = {
       },
       installAdds: true,
       directoryFlags: ["--prefix", "-C"],
-      valuedFlags: ["-w", "--workspace", "--location", "--omit", "--include", "--tag", "--registry", "--loglevel"],
+      valuedFlags: [
+        "-w",
+        "--workspace",
+        "--location",
+        "--omit",
+        "--include",
+        "--tag",
+        "--registry",
+        "--loglevel",
+        "--cache",
+        "--userconfig",
+      ],
     },
     pnpm: {
       lockfiles: ["pnpm-lock.yaml"],
@@ -285,9 +296,10 @@ function expectedManager(ecosystem: Ecosystem, dir: string, project: Project): S
       for (const [manager, { lockfiles }] of Object.entries(ecosystem.managers)) {
         for (const lockfile of lockfiles) {
           const path = join(candidate, lockfile);
-          // An ignored lockfile only exists on the machine of whoever ran the command.
-          if (project.isFile(path) && !project.isIgnored(path, false))
-            signals.push({ manager, source: `\`${project.relative(path)}\`` });
+          if (!project.isFile(path)) continue;
+          // An ignored lockfile only exists on this machine, so it is no evidence. It still makes the project unclear.
+          if (project.isIgnored(path, false)) return null;
+          signals.push({ manager, source: `\`${project.relative(path)}\`` });
         }
       }
       const [first] = signals;
@@ -303,7 +315,7 @@ function expectedManager(ecosystem: Ecosystem, dir: string, project: Project): S
 const CONTRAST = new RegExp(
   [
     /\b(?:not|no|never|nor|neither|none|without|cannot|dont|\w+n['’]t)\b/,
-    /\b(?:instead|rather|unlike|over|except|unless|versus|vs|equivalent|wrong|legacy|formerly|previously|stop)\b/,
+    /\b(?:instead|rather|unlike|over|except|unless|versus|vs|equivalent|wrong|legacy|formerly|previously|stop|skip|in place of)\b/,
     /\b(?:avoid|forbid|prohibit|ban(?:s|ned)\b|disallow|deprecat|replac|migrat|switch|fail|break|block|reject|refus)/,
     /→|⇒|[-=]>|[❌🚫⛔✗✘✖≠]/u,
   ]
@@ -343,15 +355,20 @@ function mayBeRuledOut(node: InlineCode, sourceCode: SourceCode, expected: strin
     if (heading) context.push(proseOf(heading));
     if (ancestor.type === "delete") return true;
     if (BLOCKS.has(ancestor.type)) context.push(proseOf(ancestor));
-    if (ancestor.type !== "list" && ancestor.type !== "table") continue;
+    if (ancestor.type === "table" && ancestor.children[0]) context.push(proseOf(ancestor.children[0]));
     const intro = before.at(-1);
-    if (intro?.type === "paragraph")
+    if (intro?.type !== "paragraph") continue;
+    // A paragraph is introduced only by one that ends in a colon ("Never run these commands:").
+    if (
+      ancestor.type === "paragraph"
+        ? /:\s*$/.test(proseOf(intro))
+        : ancestor.type === "list" || ancestor.type === "table"
+    )
       context.push(
         proseOf(intro)
           .split(/[.!?]\s+/)
           .at(-1) ?? "",
       );
-    if (ancestor.type === "table" && ancestor.children[0]) context.push(proseOf(ancestor.children[0]));
   }
   if (context.some((prose) => CONTRAST.test(prose))) return true;
   const block = ancestors.findLast(({ type }) => BLOCKS.has(type));
