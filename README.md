@@ -16,7 +16,7 @@ $ agentfile-linter .
   help: `dev` is defined in `apps/web/package.json`
 
 Found 0 warnings and 1 error.
-Finished in 14ms on 3 files with 4 rules.
+Finished in 14ms on 3 files with 6 rules.
 ```
 
 ## Installation
@@ -51,18 +51,19 @@ With no config file and no rule flags, every rule marked as recommended in the t
 
 ### Rules
 
-| Rule                                                                             | Recommended | Category    | Checks                                                                    |
-| -------------------------------------------------------------------------------- | ----------- | ----------- | ------------------------------------------------------------------------- |
-| [`agentfile/no-missing-path`](#agentfileno-missing-path)                         | ✓           | correctness | Referenced files and directories exist                                    |
-| [`agentfile/no-missing-script`](#agentfileno-missing-script)                     | ✓           | correctness | Documented scripts and tasks (npm, make, just, uv, maven, cargo, …) exist |
-| [`agentfile/no-broken-reference`](#agentfileno-broken-reference)                 | ✓           | correctness | Relative links, images, `#anchors` and `#L42` line fragments resolve      |
-| [`agentfile/no-agent-files-drift`](#agentfileno-agent-files-drift)               | ✓           | suspicious  | Agent files in one directory are identical or symlinked                   |
-| [`agentfile/no-invalid-skill`](#agentfileno-invalid-skill)                       | ✓           | correctness | Skill directories have a valid layout and valid `SKILL.md` frontmatter    |
-| [`agentfile/no-misnamed-agent-file`](#agentfileno-misnamed-agent-file)           | ✓           | correctness | Agent files are spelled in the exact case agents look for                 |
-| [`agentfile/no-claude-local-in-git`](#agentfileno-claude-local-in-git)           | ✓           | correctness | Personal `CLAUDE.local.md` files stay untracked and git-ignored           |
-| [`agentfile/no-unnecessary-agent-files`](#agentfileno-unnecessary-agent-files)   |             | pedantic    | No `CLAUDE.md` that only mirrors `AGENTS.md`                              |
-| [`agentfile/keep-agents-file-up-to-date`](#agentfilekeep-agents-file-up-to-date) |             | pedantic    | Context files were changed recently                                       |
-| [`agentfile/limit-file-size`](#agentfilelimit-file-size)                         |             | pedantic    | Context files stay below a maximum number of characters                   |
+| Rule                                                                             | Recommended | Category    | Checks                                                                                   |
+| -------------------------------------------------------------------------------- | ----------- | ----------- | ---------------------------------------------------------------------------------------- |
+| [`agentfile/no-missing-path`](#agentfileno-missing-path)                         | ✓           | correctness | Referenced files and directories exist                                                   |
+| [`agentfile/no-missing-script`](#agentfileno-missing-script)                     | ✓           | correctness | Documented scripts and tasks (npm, make, just, uv, maven, cargo, …) exist                |
+| [`agentfile/no-wrong-package-manager`](#agentfileno-wrong-package-manager)       | ✓           | suspicious  | Documented install commands use the project's package manager (npm, pnpm, uv, poetry, …) |
+| [`agentfile/no-broken-reference`](#agentfileno-broken-reference)                 | ✓           | correctness | Relative links, images, `#anchors` and `#L42` line fragments resolve                     |
+| [`agentfile/no-agent-files-drift`](#agentfileno-agent-files-drift)               | ✓           | suspicious  | Agent files in one directory are identical or symlinked                                  |
+| [`agentfile/no-invalid-skill`](#agentfileno-invalid-skill)                       | ✓           | correctness | Skill directories have a valid layout and valid `SKILL.md` frontmatter                   |
+| [`agentfile/no-misnamed-agent-file`](#agentfileno-misnamed-agent-file)           | ✓           | correctness | Agent files are spelled in the exact case agents look for                                |
+| [`agentfile/no-claude-local-in-git`](#agentfileno-claude-local-in-git)           | ✓           | correctness | Personal `CLAUDE.local.md` files stay untracked and git-ignored                          |
+| [`agentfile/no-unnecessary-agent-files`](#agentfileno-unnecessary-agent-files)   |             | pedantic    | No `CLAUDE.md` that only mirrors `AGENTS.md`                                             |
+| [`agentfile/keep-agents-file-up-to-date`](#agentfilekeep-agents-file-up-to-date) |             | pedantic    | Context files were changed recently                                                      |
+| [`agentfile/limit-file-size`](#agentfilelimit-file-size)                         |             | pedantic    | Context files stay below a maximum number of characters                                  |
 
 The rules that aren't recommended are off until you enable them in `rules`, e.g. `"agentfile/keep-agents-file-up-to-date": "warn"`, or by their category.
 
@@ -239,6 +240,27 @@ Each runner stays quiet when it can't decide statically. Examples: computed Make
 | --------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ignore`        | `[]`    | Glob patterns of script, target or task names to skip                                                                                                                                                                                    |
 | `ignoreRunners` | `[]`    | Runners not to check, e.g. `["maven", "gradle"]`. Runner ids: `npm`, `pnpm`, `yarn`, `bun`, `deno`, `make`, `just`, `task`, `poetry`, `uv`, `pdm`, `rye`, `hatch`, `pipenv`, `poe`, `tox`, `nox`, `maven`, `gradle`, `composer`, `cargo` |
+
+</details>
+
+### `agentfile/no-wrong-package-manager`
+
+Reports install commands of a package manager that the project doesn't use, such as `npm install` in a pnpm project. An agent that follows them creates a second lockfile.
+
+<details>
+<summary>Details</summary>
+
+| Ecosystem  | Managers                        | The project's manager is named by                                                |
+| ---------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| JavaScript | `npm`, `pnpm`, `yarn`, `bun`    | `packageManager` or `devEngines.packageManager` in `package.json`, or a lockfile |
+| Python     | `uv`, `poetry`, `pdm`, `pipenv` | A lockfile (`uv.lock`, `poetry.lock`, `pdm.lock`, `Pipfile.lock`)                |
+
+- **Which project:** the nearest directory that names a manager, from the command's working directory up to the project root. `cd dir && …` is followed as in [`agentfile/no-missing-script`](#agentfileno-missing-script), and so are flags like `npm --prefix dir`, `pnpm -C dir` and `uv --project dir`.
+- **Checked commands:** those that install, add, remove, update, deduplicate or lock dependencies, including aliases (`npm i`, `npm ci`, `pnpm up`, `poetry lock`, …). `yarn` alone counts only in code blocks.
+- **Never reported:** global installs (`npm install -g`, `yarn global add`, `pdm add -g`) and all other commands, such as `npm publish`, `npm view`, `npm run`, `npx`, `pip install`, `uv pip install`, `uv run` and `uv tool install`.
+- **Unclear projects are skipped:** several managers named in the same directory (two kinds of lockfiles, or a `packageManager` field that disagrees with the lockfile) or an unknown manager. Git-ignored lockfiles don't count.
+- **Managers are compared only within their ecosystem.** `npm install` is fine in a project that uses uv.
+- **Warnings are not instructions:** an inline command is skipped when the text around it contains a negation or a contrast ("never run `npm install`", "instead of `npm install`"), or the right manager's install command. The text around it is its paragraph or table row, the sentence introducing its list or table, and the heading above. Commands in code blocks are always checked.
 
 </details>
 

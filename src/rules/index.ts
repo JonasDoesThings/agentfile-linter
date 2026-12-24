@@ -11,6 +11,7 @@ import { noMisnamedAgentFile } from "./no-misnamed-agent-file.ts";
 import { noMissingPath } from "./no-missing-path.ts";
 import { noMissingScript } from "./no-missing-script.ts";
 import { noUnnecessaryAgentFiles } from "./no-unnecessary-agent-files.ts";
+import { noWrongPackageManager } from "./no-wrong-package-manager.ts";
 
 /** The name of the plugin that holds the built-in rules. Built-in rules can be named without it. */
 export const BUILTIN = "agentfile";
@@ -21,6 +22,7 @@ export const BUILTIN_PLUGIN = {
   rules: {
     "no-missing-path": noMissingPath,
     "no-missing-script": noMissingScript,
+    "no-wrong-package-manager": noWrongPackageManager,
     "no-broken-reference": noBrokenReference,
     "no-agent-files-drift": noAgentFilesDrift,
     "no-invalid-skill": noInvalidSkill,

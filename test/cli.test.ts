@@ -31,7 +31,7 @@ describe("cli", () => {
     expect(stdout).toContain("× agentfile(no-missing-path): Path `src/missing.ts` does not exist");
     expect(stdout).toContain("╭─[AGENTS.md:3:6]");
     expect(stdout).toContain("Found 0 warnings and 1 error.");
-    expect(stdout).toContain("on 1 file with 5 rules");
+    expect(stdout).toContain("on 1 file with 6 rules");
   });
 
   test("exit code: warnings pass unless --deny-warnings / --max-warnings", async () => {
