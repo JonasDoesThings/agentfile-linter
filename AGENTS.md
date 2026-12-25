@@ -29,6 +29,7 @@ A Bun + TypeScript CLI that lints AI agent context files (AGENTS.md, CLAUDE.md, 
 - `src/project.ts`: cached fs access, gitignore, a lazy index of project files, `findUp`, `resolveExisting`, `memo`.
 - `src/workspace.ts`: package.json and workspace (pnpm/npm/yarn/bun) resolution.
 - `src/shell.ts`: tokenizer, command splitting and code-block command extraction.
+- `src/commands.ts`: walks the commands in inline code and shell code blocks and tracks the directory each one runs in. Used by `agentfile/no-missing-script` and `agentfile/no-wrong-package-manager`.
 - `src/frontmatter.ts`: YAML frontmatter extraction and parsing, with source locations for syntax errors and duplicate keys.
 - `src/git.ts`: Git queries (last commit time, uncommitted changes) with a process limit.
 - `src/rules/`: one file per rule, plus its `<rule>.test.ts`. Rules are registered in the built-in `agentfile` plugin in `src/rules/index.ts`, which also has `RuleRegistry`, the rules of a run by full name.

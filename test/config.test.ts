@@ -15,6 +15,7 @@ const enabled = (resolver: RuleResolver, file = "/x/AGENTS.md"): Record<string, 
 const ALL_ERROR: Record<string, string> = {
   "agentfile/no-missing-path": "error",
   "agentfile/no-missing-script": "error",
+  "agentfile/no-wrong-package-manager": "error",
   "agentfile/no-broken-reference": "error",
   "agentfile/no-agent-files-drift": "error",
   "agentfile/no-invalid-skill": "error",
@@ -36,6 +37,7 @@ describe("rule resolution", () => {
     expect(enabled(new RuleResolver(config))).toEqual({
       "agentfile/no-missing-path": "warn",
       "agentfile/no-missing-script": "warn",
+      "agentfile/no-wrong-package-manager": "warn",
       "agentfile/no-agent-files-drift": "error",
       "agentfile/no-invalid-skill": "warn",
       "agentfile/no-misnamed-agent-file": "warn",
@@ -60,6 +62,7 @@ describe("rule resolution", () => {
     expect(enabled(new RuleResolver(config))).toEqual({
       "agentfile/no-missing-path": "warn",
       "agentfile/no-missing-script": "warn",
+      "agentfile/no-wrong-package-manager": "error",
       "agentfile/no-broken-reference": "warn",
       "agentfile/no-agent-files-drift": "error",
       "agentfile/no-invalid-skill": "warn",
@@ -76,7 +79,10 @@ describe("rule resolution", () => {
       { severity: "error", target: "style" },
       { severity: "error", target: "perf" },
     ]);
-    expect(enabled(flags)).toEqual({ "agentfile/no-agent-files-drift": "error" });
+    expect(enabled(flags)).toEqual({
+      "agentfile/no-wrong-package-manager": "error",
+      "agentfile/no-agent-files-drift": "error",
+    });
   });
 
   test("every built-in rule has a category", () => {
