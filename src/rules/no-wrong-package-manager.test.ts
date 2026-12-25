@@ -91,13 +91,25 @@ describe("agentfile/no-wrong-package-manager", () => {
       { "package.json": { packageManager: "vlt@1.0.0" } },
       // Not part of the repository.
       { ".gitignore": "yarn.lock\n", "yarn.lock": "" },
-      { ".gitignore": "package-lock.json\n", "package-lock.json": "", "pnpm-lock.yaml": "" },
     ];
     const results = await Promise.all(projects.map((files) => reported(files, commands)));
     expect(results).toEqual(projects.map(() => []));
     // An unclear nested project doesn't fall back to the root.
     const nested = { ...pnpmField, "web/package-lock.json": "", "web/yarn.lock": "" };
     expect(await reported(nested, "`cd web && npm install`")).toEqual([]);
+  });
+
+  test("ignores git-ignored lockfiles even when other evidence exists", async () => {
+    const withPnpmLock = { ".gitignore": "package-lock.json\n", "package-lock.json": "", "pnpm-lock.yaml": "" };
+    const withField = {
+      ".gitignore": "package-lock.json\n",
+      "package-lock.json": "",
+      "package.json": { packageManager: "npm@10.0.0" },
+    };
+    const nested = { ...pnpmField, ".gitignore": "package-lock.json\n", "web/package-lock.json": "" };
+    expect(await reported(withPnpmLock, "`npm install`")).toEqual(["1: npm install"]);
+    expect(await reported(withField, "`pnpm install`")).toEqual(["1: pnpm install"]);
+    expect(await reported(nested, "`cd web && npm install`")).toEqual(["1: npm install"]);
   });
 
   test("reports commands that change dependencies, with their aliases", async () => {
@@ -206,6 +218,7 @@ describe("agentfile/no-wrong-package-manager", () => {
     "❌ `npm install`",
     "`npm install` → pnpm",
     "Skip `npm install`.",
+    "We ban `npm install`.",
     "Use pnpm in place of `npm install`.",
     "Never run these:\n\n- `npm install`",
     "- Never run these commands:\n\n  `npm install`",
@@ -234,6 +247,8 @@ describe("agentfile/no-wrong-package-manager", () => {
       block("npm install"),
     ].join("\n");
     expect(await reported(pnpmField, markdown)).toEqual(["7: npm install", "9: npm install", "13: npm install"]);
+    // Mentioning `yarn` as a tool name in prose is not an install command and doesn't rule out `npm install`.
+    expect(await reported({ "yarn.lock": "" }, "We use `yarn`. Run `npm install` first.")).toEqual(["1: npm install"]);
   });
 
   describe("Python", () => {
@@ -263,6 +278,12 @@ describe("agentfile/no-wrong-package-manager", () => {
         "Use `uv lock` instead.",
         "Use uv instead.",
       ]);
+      expect(
+        await reported(
+          { "poetry.lock": "" },
+          block("uv --python 3.12 sync", "uv -p 3.12 sync", "uv --config-file uv.toml sync", "pdm -c pdm.toml install"),
+        ),
+      ).toEqual(["2: uv sync", "3: uv sync", "4: uv sync", "5: pdm install"]);
     });
 
     test("ignores pip, tools and unclear projects", async () => {

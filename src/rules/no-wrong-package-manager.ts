@@ -162,6 +162,21 @@ const PYTHON: Ecosystem = {
       subcommands: { install: ["sync"], add: ["add"], remove: ["remove"], lock: ["lock"] },
       suggestions: { install: "uv sync", add: "uv add", remove: "uv remove", lock: "uv lock" },
       directoryFlags: ["--directory", "--project"],
+      valuedFlags: [
+        "--cache-dir",
+        "--config-file",
+        "--color",
+        "--python",
+        "-p",
+        "--python-preference",
+        "--index",
+        "--default-index",
+        "--index-url",
+        "--extra-index-url",
+        "--find-links",
+        "-f",
+        "--env-file",
+      ],
     },
     poetry: {
       lockfiles: ["poetry.lock"],
@@ -198,6 +213,7 @@ const PYTHON: Ecosystem = {
         lock: "pdm lock",
       },
       directoryFlags: ["-p", "--project"],
+      valuedFlags: ["-c", "--config", "--venv"],
     },
     pipenv: {
       lockfiles: ["Pipfile.lock"],
@@ -297,8 +313,8 @@ function expectedManager(ecosystem: Ecosystem, dir: string, project: Project): S
         for (const lockfile of lockfiles) {
           const path = join(candidate, lockfile);
           if (!project.isFile(path)) continue;
-          // An ignored lockfile only exists on this machine, so it is no evidence. It still makes the project unclear.
-          if (project.isIgnored(path, false)) return null;
+          // Ignore git-ignored lockfiles so results don't depend on untracked local files.
+          if (project.isIgnored(path, false)) continue;
           signals.push({ manager, source: `\`${project.relative(path)}\`` });
         }
       }
@@ -316,7 +332,7 @@ const CONTRAST = new RegExp(
   [
     /\b(?:not|no|never|nor|neither|none|without|cannot|dont|\w+n['’]t)\b/,
     /\b(?:instead|rather|unlike|over|except|unless|versus|vs|equivalent|wrong|legacy|formerly|previously|stop|skip|in place of)\b/,
-    /\b(?:avoid|forbid|prohibit|ban(?:s|ned)\b|disallow|deprecat|replac|migrat|switch|fail|break|block|reject|refus)/,
+    /\b(?:avoid|forbid|prohibit|ban(?:s|ned|ning)?\b|disallow|deprecat|replac|migrat|switch|fail|break|block|reject|refus)/,
     /→|⇒|[-=]>|[❌🚫⛔✗✘✖≠]/u,
   ]
     .map((pattern) => pattern.source)
@@ -374,8 +390,10 @@ function mayBeRuledOut(node: InlineCode, sourceCode: SourceCode, expected: strin
   const block = ancestors.findLast(({ type }) => BLOCKS.has(type));
   return (block ? inlineCodeIn(block) : []).some(({ value }) =>
     splitSegments(value).some(({ text }) => {
-      const command = dependencyCommand(stripCommandPrefix(tokenize(text) ?? []), text);
-      return command?.manager === expected;
+      const args = stripCommandPrefix(tokenize(text) ?? []);
+      // Match `documentedCommands`: a lone tool name in prose ("we use `yarn`") is a mention, not a command.
+      if (args.length < 2) return false;
+      return dependencyCommand(args, text)?.manager === expected;
     }),
   );
 }
